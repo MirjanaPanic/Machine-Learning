@@ -4,9 +4,11 @@ Izveštaj uz [prvi_projekat.ipynb](prvi_projekat.ipynb) · Podaci za 2016. godin
 
 ## Sažetak
 
-Na osnovu 23 zdravstvena pokazatelja procenjuje se da li udeo gojaznih odraslih u oblasti prelazi nacionalnu procenu od 29,6%. U validaciji na 400 trening gradova **stacking je imao najviši prosečni ROC-AUC (0,964231)**. HistGradientBoosting sa medijanom ostvario je vrlo sličan ROC-AUC (0,963855) i nešto viši F1. Među pojedinačnim modelima najbolje je rangirala logistička regresija nakon podešavanja (0,956476).
+Na osnovu 23 zdravstvena pokazatelja procenjuje se da li udeo gojaznih odraslih u oblasti prelazi nacionalnu procenu od 29,6%. Konačan model je **HistGradientBoosting sa podešenim hiperparametrima i svih 23 atributa**. U validaciji na 400 trening gradova imao je najviši prosečni ROC-AUC (0,967777) i F1 0,896528. Stacking sa podešenim osnovnim modelima bio je blizu, sa ROC-AUC 0,965794. Među pojedinačnim modelima najbolje je rangirana logistička regresija (0,957061).
 
-Izbor samo deset atributa prema pojedinačnoj korelaciji sa gojaznošću smanjio je prosečni ROC-AUC za 0,0256 i F1 za 0,0392. Raniji rezultati na 100 izdvojenih gradova prikazani su odvojeno od novih validacionih eksperimenata.
+Na 100 izdvojenih gradova konačan model postiže **ROC-AUC 0,9642** (95% interval 0,9491–0,9791), **F1 0,8935** i tačnost 89,67%.
+
+Izbor manjeg broja atributa nije doneo potvrđeno poboljšanje. Deset atributa izabranih prema pojedinačnoj korelaciji smanjilo je prosečni ROC-AUC za 0,0256. Prividna prednost skupa od 17 atributa nije potvrđena kada je izbor ponovljen unutar svakog kruga validacije.
 
 ## 1. Izvor i priprema podataka
 
@@ -85,7 +87,7 @@ Svih sedam klasifikatora koristi 23 atributa i imputaciju medijanom. Logistička
 | HistGradientBoosting | 0,96385 | 0,02188 | 0,89141 | 0,03616 |
 | Random Forest | 0,95989 | 0,02513 | 0,88400 | 0,04193 |
 | Logistička regresija | 0,95471 | 0,02612 | 0,87423 | 0,03620 |
-| Linearni SVM | 0,95427 | 0,02659 | 0,87421 | 0,03778 |
+| Linearni SVM | 0,95426 | 0,02660 | 0,87421 | 0,03778 |
 | KNN klasifikator | 0,93247 | 0,03531 | 0,87340 | 0,04231 |
 | Stablo odlučivanja | 0,83612 | 0,03938 | 0,83036 | 0,03542 |
 | Dummy | 0,50000 | 0,00000 | 0,00000 | 0,00000 |
@@ -94,34 +96,36 @@ Dummy uvek predviđa većinsku klasu 0 i propušta sve pozitivne oblasti. Među 
 
 ### 5.2. Podešavanje hiperparametara
 
-GridSearchCV je ispitao 27 kombinacija za šest modela, uključujući početna podešavanja. Izbor je zasnovan na prosečnom ROC-AUC na istih pet podela. F1 se odnosi na konfiguraciju izabranu po ROC-AUC.
+GridSearchCV je ispitao 118 kombinacija za šest modela, uključujući početna podešavanja. Izbor je zasnovan na prosečnom ROC-AUC na istih pet podela. F1 se odnosi na konfiguraciju izabranu po ROC-AUC.
 
 | Model | Izabrano podešavanje | ROC-AUC pre | ROC-AUC posle | F1 pre | F1 posle |
 |---|---|---:|---:|---:|---:|
-| HistGradientBoosting | Stopa učenja 0,1 i do 31 lista | 0,963855 | 0,963855 | 0,891408 | 0,891408 |
-| Random Forest | Najmanje 1 primer u listu | 0,959888 | 0,959888 | 0,883996 | 0,883996 |
-| Logistička regresija | C = 0,1 | 0,954710 | 0,956476 | 0,874229 | 0,876157 |
-| Linearni SVM | C = 0,01 | 0,954267 | 0,956243 | 0,874213 | 0,876105 |
-| KNN klasifikator | 75 suseda, ponderisanje po rastojanju | 0,932466 | 0,954560 | 0,873402 | 0,877105 |
-| Stablo odlučivanja | Dubina do 6, najmanje 30 primera u listu | 0,836121 | 0,930661 | 0,830359 | 0,852944 |
+| HistGradientBoosting | Stopa učenja 0,1, 300 iteracija, do 63 lista, L2 = 10 | 0,963855 | 0,967777 | 0,891408 | 0,896528 |
+| Random Forest | 300 stabala, `max_features="sqrt"`, najmanje 1 primer u listu | 0,959888 | 0,960616 | 0,883996 | 0,884922 |
+| Logistička regresija | C = 0,03, uravnotežene težine klasa | 0,954710 | 0,957061 | 0,874229 | 0,877386 |
+| Linearni SVM | C = 0,003, uravnotežene težine klasa | 0,954264 | 0,957042 | 0,874213 | 0,877333 |
+| KNN klasifikator | 50 suseda, Menhetn rastojanje, ponderisanje po rastojanju | 0,932466 | 0,954711 | 0,873402 | 0,878071 |
+| Stablo odlučivanja | Gini, dubina do 10, najmanje 60 primera u listu | 0,836121 | 0,936789 | 0,830359 | 0,854555 |
 
-Najviše su napredovali stablo odlučivanja (+0,09454 ROC-AUC) i KNN (+0,02209). Logistička regresija i linearni SVM ostali su vodeći pojedinačni modeli po glavnoj metrici, dok je KNN među njima ostvario najviši F1. Za oba ansambla pretraga je zadržala početna podešavanja. Korišćenje istih podela za izbor i prikaz rezultata može dati optimističnu procenu uspešnosti.
+Najviše su napredovali stablo odlučivanja (+0,10067 ROC-AUC) i KNN (+0,02224). Logistička regresija i linearni SVM ostali su vodeći pojedinačni modeli po glavnoj metrici, dok je KNN među njima ostvario najviši F1. HistGradientBoosting je zadržao prvo mesto i napredovao za 0,00392. Korišćenje istih podela za izbor i prikaz rezultata može dati optimističnu procenu uspešnosti.
 
 ### 5.3. Stacking
 
 Stacking kombinuje procene logističke regresije i HistGradientBoostinga. Prva modeluje linearnu vezu sa logaritmom odnosa šansi, a drugi može da prepozna nelinearne veze i interakcije. Kao metamodel izabrana je regularizovana logistička regresija jer kombinuje samo dve verovatnoće.
 
-U svakom od pet spoljnih krugova gradovi iz dela za učenje podeljeni su na tri unutrašnje grupe. Za svaku oblast oba osnovna modela dala su po jednu predikciju bez učenja na njenom gradu. Metamodel je učio na tim predikcijama (*out-of-fold*). Za spoljnu validaciju osnovni modeli su ponovo obučeni na celom trening delu kruga. Korišćene su njihove početne konfiguracije kako rezultati spoljne pretrage ne bi uticali na unutrašnje predikcije.
+U svakom od pet spoljnih krugova gradovi iz dela za učenje podeljeni su na tri unutrašnje grupe. Za svaku oblast oba osnovna modela dala su po jednu predikciju bez učenja na njenom gradu. Metamodel je učio na tim predikcijama (*out-of-fold*). Za spoljnu validaciju osnovni modeli su ponovo obučeni na celom trening delu kruga. Korišćeni su njihovi najbolji hiperparametri iz odeljka 5.2. Oni su izabrani na istim spoljnim podelama, pa ocena stackinga, kao i ocene podešenih pojedinačnih modela, može biti blago optimistična.
 
 | C metamodela | Prosečni ROC-AUC | Prosečni F1 |
 |---:|---:|---:|
-| 0,1 | 0,964198 | 0,889967 |
-| 1 | 0,964226 | 0,890042 |
-| 10 | 0,964231 | 0,890197 |
+| 0,1 | 0,965794 | 0,896394 |
+| 1 | 0,965576 | 0,895895 |
+| 10 | 0,965546 | 0,895849 |
 
-U odnosu na HistGradientBoosting sa medijanom, stacking sa C = 10 povećao je ROC-AUC za 0,000376, dok je F1 opao za 0,001211. Tako mala razlika u rangiranju pruža malo razloga za dodatnu složenost ako su troškovi obučavanja važni. Statistička značajnost nije ispitana.
+Sa početnim konfiguracijama osnovnih modela najbolji stacking je imao ROC-AUC 0,964231 i F1 0,890197, pa je podešavanje popravilo obe ocene. Ipak, podešeni HistGradientBoosting samostalno ima za 0,00198 viši ROC-AUC, uz gotovo isti F1. Stacking je po ROC-AUC bio bolji u dva od pet krugova. Zato je izabran jednostavniji model. Statistička značajnost razlike nije ispitana.
 
 ## 6. Dodatni eksperimenti na trening gradovima
+
+Ako nije drugačije navedeno, eksperimenti u ovom odeljku koriste početne konfiguracije modela.
 
 ### 6.1. Obrada nedostajućih vrednosti
 
@@ -170,6 +174,32 @@ Obe metode biraju isti skup u četiri kruga. U trećem MI uključuje ACCESS2 ume
 
 **Zadržavamo 23 atributa za dalje poređenje.** Deset izvornih pokazatelja lakše je pojedinačno pregledati, ali oba postupka smanjuju obe ocene u svih pet krugova. Čak i uz MI prosečni ROC-AUC opada za oko 0,02494, a F1 za 0,03696 u odnosu na svih 23 atributa.
 
+### 6.2.2. RFECV i ponovljeno podešavanje na manjim skupovima
+
+RFECV polazi od svih 23 atributa i postupno izbacuje onaj sa najmanjim apsolutnim koeficijentom logističke regresije. Na celom trening skupu izabrao je 17 atributa. Izostavljeni su `MAMMOUSE`, `TEETHLOST`, `MHLTH`, `CASTHMA`, `BINGE` i `COREW`. Ispitan je i skup od 18 atributa, bez `CANCER`, `MAMMOUSE`, `PAPTEST`, `CHECKUP` i `KIDNEY`. Za oba skupa ponovljena je cela pretraga iz odeljka 5.2.
+
+| Model | ROC-AUC, 23 | ROC-AUC, 18 | ROC-AUC, 17 | F1, 23 | F1, 18 | F1, 17 |
+|---|---:|---:|---:|---:|---:|---:|
+| HistGradientBoosting | 0,9678 | 0,9577 | 0,9702 | 0,8965 | 0,8812 | 0,9022 |
+| Random Forest | 0,9606 | 0,9530 | 0,9630 | 0,8849 | 0,8786 | 0,8885 |
+| Logistička regresija | 0,9571 | 0,9495 | 0,9615 | 0,8774 | 0,8662 | 0,8820 |
+| Linearni SVM | 0,9570 | 0,9496 | 0,9614 | 0,8773 | 0,8662 | 0,8831 |
+| KNN klasifikator | 0,9547 | 0,9499 | 0,9600 | 0,8781 | 0,8720 | 0,8846 |
+| Stablo odlučivanja | 0,9368 | 0,9272 | 0,9370 | 0,8546 | 0,8407 | 0,8589 |
+
+Skup od 18 atributa lošiji je kod svih modela. Skup od 17 deluje bolje, ali su na njegov izbor uticali i validacioni gradovi. Zato je RFECV ponovljen u svakom krugu samo na gradovima za učenje, sa unutrašnjom podelom po gradovima. U ovoj proveri svi skupovi koriste iste parametre, podešene na 23 atributa.
+
+| Podešeni model | ROC-AUC, svih 23 | ROC-AUC, RFECV u krugu | ROC-AUC, fiksnih 17 | RFECV u krugu bolji od 23 |
+|---|---:|---:|---:|---:|
+| HistGradientBoosting | 0,9678 | 0,9670 | 0,9696 | 1/5 |
+| Random Forest | 0,9606 | 0,9600 | 0,9629 | 2/5 |
+| Logistička regresija | 0,9571 | 0,9558 | 0,9609 | 1/5 |
+| Linearni SVM | 0,9570 | 0,9559 | 0,9611 | 1/5 |
+| KNN klasifikator | 0,9547 | 0,9560 | 0,9594 | 3/5 |
+| Stablo odlučivanja | 0,9368 | 0,9355 | 0,9368 | 4/5 |
+
+Prednost manjeg skupa se gubi kod pet od šest modela. Po krugovima je izabrano 15, 20, 18, 12 i 17 atributa, pa ni njihov broj nije stabilan. Dvanaest atributa izabrano je u svih pet krugova, a `MAMMOUSE`, `TEETHLOST` i `COREW` nijednom. **Za konačan model zadržana su sva 23 atributa.**
+
 ### 6.3. Permutaciona važnost
 
 Na validacionom delu svakog kruga vrednosti jednog atributa nasumično su izmešane tri puta. Za model sa 23 atributa izmeren je prosečan pad ROC-AUC u odnosu na rezultat pre mešanja. Veći pad znači da se model više oslanjao na taj atribut.
@@ -210,7 +240,9 @@ U dodatnom eksperimentu sa četiri prvobitna modela praznine su popunjene na osn
 
 KNN ni kod jednog modela nije povećao prosečne ocene u odnosu na medijanu. Najveći pad iznosio je oko 0,0011 za F1 logističke regresije.
 
-## 7. Ranija evaluacija na 100 izdvojenih gradova
+## 7. Evaluacija na 100 izdvojenih gradova
+
+### 7.1. Ranija evaluacija početnih konfiguracija
 
 Random Forest i HistGradientBoosting ocenjeni su na istih 100 gradova pre proširenja poređenja. Oba su obučena na 400 trening gradova sa 23 atributa i imputacijom medijanom. Ovi rezultati odnose se na početne konfiguracije. Test skup je već pregledan u ovoj fazi i nije ponovo korišćen pri podešavanju modela ili ocenjivanju stackinga.
 
@@ -219,7 +251,7 @@ Random Forest i HistGradientBoosting ocenjeni su na istih 100 gradova pre proši
 | Random Forest | 4.235 | 88,71% | 0,9560 | 0,8828 |
 | HistGradientBoosting | 4.236 | 88,73% | 0,9573 | 0,8824 |
 
-### Raspodela grešaka
+#### Raspodela grešaka
 
 | Model | Tačno prepoznata klasa 0 | Lažno pozitivne | Lažno negativne | Tačno prepoznata klasa 1 |
 |---|---:|---:|---:|---:|
@@ -228,15 +260,32 @@ Random Forest i HistGradientBoosting ocenjeni su na istih 100 gradova pre proši
 
 HistGradientBoosting je pogrešno označio 12 oblasti manje kao iznadprosečne, ali je propustio 11 oblasti više koje su zaista bile iznad praga. Otuda razlika od samo jedne tačno klasifikovane oblasti. Ako je prioritet da se propusti što manje oblasti iznad praga, Random Forest je pri korišćenom pravilu klasifikacije imao blagu prednost u odzivu.
 
+### 7.2. Završna evaluacija konačnog modela
+
+Podešeni HistGradientBoosting sa 23 atributa izabran je na osnovu validacije, obučen na svih 400 trening gradova i jednom ocenjen na test gradovima. Interval poverenja dobijen je ponovnim uzorkovanjem celih gradova (2.000 uzoraka), jer oblasti istog grada nisu nezavisne.
+
+| Metrika | Vrednost | 95% interval |
+|---|---:|---:|
+| ROC-AUC | 0,9642 | 0,9491–0,9791 |
+| F1 za klasu 1 | 0,8935 | 0,8615–0,9196 |
+| Tačnost | 89,67% | — |
+| Preciznost za klasu 1 | 0,8952 | — |
+| Odziv za klasu 1 | 0,8918 | — |
+
+Model je ispravno klasifikovao 4.281 od 4.774 oblasti: 2.213 iz klase 0 i 2.068 iz klase 1. Lažno pozitivnih je 242, a lažno negativnih 251. ROC-AUC je blizak validacionom proseku od 0,9678. U odnosu na početnu konfiguraciju istog modela, ROC-AUC je viši za oko 0,007, a ispravno je klasifikovano 45 oblasti više.
+
 ## 8. Zaključak i ograničenja
 
-Za završno poređenje vredi razmotriti logističku regresiju kao najbolji pojedinačni model i stacking kao ansambl sa najvišim validacionim ROC-AUC. HistGradientBoosting sa 23 atributa je jednostavnija alternativa stackingu sa veoma sličnim rezultatom. Konačan izbor i procena intervala poverenja za razliku još predstoje. Izbor deset atributa pomoću Spearmanove korelacije ili uzajamne informacije smanjio je obe ocene u svakom krugu.
+Konačan izbor je HistGradientBoosting sa podešenim hiperparametrima i svih 23 atributa. Imao je najviši validacioni ROC-AUC, a jednostavniji je od stackinga. Na izdvojenim gradovima zadržao je sličnu uspešnost. Logistička regresija je najbolji pojedinačni model i može poslužiti kada je važnije lakše tumačenje.
+
+Manji skupovi atributa nisu doneli potvrđeno poboljšanje. Poređenje običnog i ugnježdenog RFECV pokazuje zašto izbor atributa treba da bude deo validacije, a ne korak pre nje.
 
 Rezultate treba tumačiti u okviru analiziranih podataka.
 
 - Jedinica analize je oblast. Iz rezultata se ne može zaključiti koliki je rizik pojedinačne osobe niti da određeni pokazatelj uzrokuje gojaznost.
 - Svi pokazatelji odnose se na istu godinu. Grupna podela proverava primenu na drugim gradovima, dok bi za prognozu budućih godina bili potrebni podaci iz više perioda.
-- Oba ranije testirana modela ocenjena su na istih 100 gradova. Razlike su opisne, a statistička značajnost nije ispitivana.
+- Istih 100 test gradova korišćeno je ranije za ocenu početnih konfiguracija, pa skup nije bio potpuno netaknut pri završnoj evaluaciji. Razlike između modela su opisne, a statistička značajnost nije ispitivana.
+- Hiperparametri su izabrani na istim podelama na kojima su prikazane validacione ocene, pa one mogu biti blago optimistične.
 
 ## 9. Reprodukcija analize
 
@@ -249,4 +298,4 @@ Notebook učitava `500_cities_dataset.parquet` iz svog direktorijuma. Za pokreta
 | `rezultat_dataset_v3.csv` | Iste oblasti sa dodatom klasom `OBESITY_HIGH` |
 | `train_dataset.csv` i `test_dataset.csv` | Podela po gradovima za modeliranje i završnu proveru |
 
-U [notebooku](prvi_projekat.ipynb) se nalaze i grafikoni raspodele, korelacione matrice, svih 15 jako povezanih parova, izbor deset atributa po krugu i permutacione važnosti za sva 23 ulaza.
+U [notebooku](prvi_projekat.ipynb) se nalaze i grafikoni raspodele, korelacione matrice, svih 15 jako povezanih parova, izbor atributa po krugu i permutacione važnosti za sva 23 ulaza.
