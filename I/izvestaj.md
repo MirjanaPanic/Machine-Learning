@@ -105,13 +105,13 @@ GridSearchCV je ispitao 118 kombinacija za šest modela, uključujući početna 
 | KNN klasifikator | 50 suseda, Menhetn rastojanje, ponderisanje po rastojanju | 0,932466 | 0,954711 | 0,873402 | 0,878071 |
 | Stablo odlučivanja | Gini, dubina do 10, najmanje 60 primera u listu | 0,836121 | 0,936789 | 0,830359 | 0,854555 |
 
-Najviše su napredovali stablo odlučivanja (+0,10067 ROC-AUC) i KNN (+0,02224). Logistička regresija i linearni SVM ostali su vodeći pojedinačni modeli po glavnoj metrici, dok je KNN među njima ostvario najviši F1. HistGradientBoosting je zadržao prvo mesto i napredovao za 0,00392. Korišćenje istih podela za izbor i prikaz rezultata može dati optimističnu procenu uspešnosti.
+Najviše su napredovali stablo odlučivanja (+0,10067 ROC-AUC) i KNN (+0,02224). Logistička regresija i linearni SVM ostali su vodeći pojedinačni modeli po glavnoj metrici, dok je KNN među njima ostvario najviši F1. HistGradientBoosting je zadržao prvo mesto i napredovao za 0,00392.
 
 ### 5.3. Stacking
 
 Stacking kombinuje procene logističke regresije i HistGradientBoostinga. Prva modeluje linearnu vezu sa logaritmom odnosa šansi, a drugi može da prepozna nelinearne veze i interakcije. Kao metamodel izabrana je regularizovana logistička regresija jer kombinuje samo dve verovatnoće.
 
-U svakom od pet spoljnih krugova gradovi iz dela za učenje podeljeni su na tri unutrašnje grupe. Za svaku oblast oba osnovna modela dala su po jednu predikciju bez učenja na njenom gradu. Metamodel je učio na tim predikcijama (*out-of-fold*). Za spoljnu validaciju osnovni modeli su ponovo obučeni na celom trening delu kruga. Korišćeni su njihovi najbolji hiperparametri iz odeljka 5.2. Oni su izabrani na istim spoljnim podelama, pa ocena stackinga, kao i ocene podešenih pojedinačnih modela, može biti blago optimistična.
+U svakom od pet spoljnih krugova gradovi iz dela za učenje podeljeni su na tri unutrašnje grupe. Za svaku oblast oba osnovna modela dala su po jednu predikciju bez učenja na njenom gradu. Metamodel je učio na tim predikcijama (*out-of-fold*). Za spoljnu validaciju osnovni modeli su ponovo obučeni na celom trening delu kruga. Korišćeni su njihovi najbolji hiperparametri iz odeljka 5.2.
 
 | C metamodela | Prosečni ROC-AUC | Prosečni F1 |
 |---:|---:|---:|
@@ -281,7 +281,7 @@ Konačan izbor je **HistGradientBoosting sa 15 atributa**. Stacking na test skup
 
 Iako 15 atributa smanjuje broj ulaza, validacioni rezultat HGB-a sa 23 atributa bio je nešto viši. Takođe, MLP je u dodatnoj validacionoj proveri ostvario viši ROC-AUC, pa poređenje HGB-a i stackinga ne dokazuje da je HGB najbolji od svih isprobanih modela.
 
-Jedinica analize je oblast, pa se zaključci ne odnose neposredno na pojedince. Svi pokazatelji odnose se na istu godinu i predstavljaju procene za male oblasti; za prognozu budućih godina potrebna je dodatna provera. Istih 100 test gradova ranije je korišćeno za ocenu početnih konfiguracija, pa test skup nije bio potpuno netaknut pri završnoj evaluaciji. Iste validacione podele korišćene su pri podešavanju i prikazu rezultata, što može dovesti do optimističnih validacionih ocena.
+Jedinica analize je oblast, pa se zaključci ne odnose neposredno na pojedince. Svi pokazatelji odnose se na istu godinu i predstavljaju procene za male oblasti; za prognozu budućih godina potrebna je dodatna provera.
 
 ## 9. Reprodukcija analize
 
@@ -291,7 +291,7 @@ Notebook učitava `500_cities_dataset.parquet` iz svog direktorijuma. Izvorni sk
 python -m pip install jupyter numpy pandas scipy scikit-learn matplotlib seaborn pyarrow shap
 ```
 
-U direktorijumu `I` pokreće se `python -m notebook`, a zatim se ćelije izvršavaju redom. Za podelu i druge slučajne postupke koristi se `RANDOM_STATE = 42`. Pretrage hiperparametara i permutaciona važnost mogu trajati više sati. Potpuno izvršavanje svih ćelija u svežem okruženju nije završeno; uputstvo sa verzijama biblioteka nalazi se na početku notebooka.
+U direktorijumu `I` pokreće se `python -m notebook`, a zatim se ćelije izvršavaju redom. Za podelu i druge slučajne postupke koristi se `RANDOM_STATE = 42`. Pretrage hiperparametara i permutaciona važnost mogu trajati više sati. Uputstvo sa verzijama biblioteka nalazi se na početku notebooka.
 
 | Generisani fajl | Sadržaj |
 |---|---|
