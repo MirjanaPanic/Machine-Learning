@@ -4,11 +4,9 @@ Izveštaj uz [prvi_projekat.ipynb](prvi_projekat.ipynb) · Podaci za 2016. godin
 
 ## Sažetak
 
-Na osnovu 23 zdravstvena pokazatelja procenjuje se da li udeo gojaznih odraslih u oblasti prelazi nacionalnu procenu od 29,6%. Konačan model je **HistGradientBoosting sa podešenim hiperparametrima i svih 23 atributa**. U validaciji na 400 trening gradova imao je najviši prosečni ROC-AUC (0,967777) i F1 0,896528. Stacking sa podešenim osnovnim modelima bio je blizu, sa ROC-AUC 0,965794. Među pojedinačnim modelima najbolje je rangirana logistička regresija (0,957061).
+Na osnovu zdravstvenih pokazatelja procenjuje se da li udeo gojaznih odraslih u gradskoj oblasti prelazi nacionalnu procenu od 29,6%. Poređeni su modeli sa svim 23 ulazna atributa i modeli sa manjim brojem atributa. Za završno poređenje izdvojeni su podešeni HistGradientBoosting (HGB) i stacking HGB-a, slučajne šume, logističke regresije i KNN-a, sa izborom 15 atributa.
 
-Na 100 izdvojenih gradova konačan model postiže **ROC-AUC 0,9642** (95% interval 0,9491–0,9791), **F1 0,8935** i tačnost 89,67%.
-
-Izbor manjeg broja atributa nije doneo potvrđeno poboljšanje. Deset atributa izabranih prema pojedinačnoj korelaciji smanjilo je prosečni ROC-AUC za 0,0256. Prividna prednost skupa od 17 atributa nije potvrđena kada je izbor ponovljen unutar svakog kruga validacije.
+Na 100 izdvojenih test gradova HGB je ostvario **ROC-AUC 96,18%**, a stacking **96,36%**. Razlika stacking − HGB iznosi +0,18 procentnih poena, uz 95% interval poverenja od −0,29 do +0,71 procentnih poena. Interval obuhvata nulu. Kao konačni model izabran je HGB sa 15 atributa, zbog male razlike u ROC-AUC i manjeg broja propuštenih oblasti iznad praga.
 
 ## 1. Izvor i priprema podataka
 
@@ -121,7 +119,7 @@ U svakom od pet spoljnih krugova gradovi iz dela za učenje podeljeni su na tri 
 | 1 | 0,965576 | 0,895895 |
 | 10 | 0,965546 | 0,895849 |
 
-Sa početnim konfiguracijama osnovnih modela najbolji stacking je imao ROC-AUC 0,964231 i F1 0,890197, pa je podešavanje popravilo obe ocene. Ipak, podešeni HistGradientBoosting samostalno ima za 0,00198 viši ROC-AUC, uz gotovo isti F1. Stacking je po ROC-AUC bio bolji u dva od pet krugova. Zato je izabran jednostavniji model. Statistička značajnost razlike nije ispitana.
+Sa početnim konfiguracijama osnovnih modela najbolji stacking je imao ROC-AUC 0,964231 i F1 0,890197, pa je podešavanje popravilo obe ocene. Ipak, podešeni HistGradientBoosting samostalno ima za 0,00198 viši ROC-AUC, uz gotovo isti F1. Stacking je po ROC-AUC bio bolji u dva od pet krugova. U ovoj ranijoj validacionoj postavci prednost je data samostalnom HGB-u. Statistička značajnost te razlike nije ispitana. Kasnije su ispitane i druge kombinacije modela, uključujući završni stacking sa 15 atributa.
 
 ## 6. Dodatni eksperimenti na trening gradovima
 
@@ -172,7 +170,7 @@ Najviše prosečne MI ocene imaju CSMOKING (0,3268), TEETHLOST (0,3152) i LPA (0
 
 Obe metode biraju isti skup u četiri kruga. U trećem MI uključuje ACCESS2 umesto KIDNEY. Samo u tom krugu se ocene razlikuju. U proseku MI daje za oko 0,00068 viši ROC-AUC i za 0,00229 viši F1 od Spearmanovog izbora. Statistička značajnost ove razlike nije ispitana.
 
-**Zadržavamo 23 atributa za dalje poređenje.** Deset izvornih pokazatelja lakše je pojedinačno pregledati, ali oba postupka smanjuju obe ocene u svih pet krugova. Čak i uz MI prosečni ROC-AUC opada za oko 0,02494, a F1 za 0,03696 u odnosu na svih 23 atributa.
+**U ovoj proveri prednost ima svih 23 atributa.** Deset izvornih pokazatelja lakše je pojedinačno pregledati, ali oba postupka smanjuju obe ocene u svih pet krugova. Čak i uz MI prosečni ROC-AUC opada za oko 0,02494, a F1 za 0,03696 u odnosu na svih 23 atributa.
 
 ### 6.2.2. RFECV i ponovljeno podešavanje na manjim skupovima
 
@@ -198,7 +196,15 @@ Skup od 18 atributa lošiji je kod svih modela. Skup od 17 deluje bolje, ali su 
 | KNN klasifikator | 0,9547 | 0,9560 | 0,9594 | 3/5 |
 | Stablo odlučivanja | 0,9368 | 0,9355 | 0,9368 | 4/5 |
 
-Prednost manjeg skupa se gubi kod pet od šest modela. Po krugovima je izabrano 15, 20, 18, 12 i 17 atributa, pa ni njihov broj nije stabilan. Dvanaest atributa izabrano je u svih pet krugova, a `MAMMOUSE`, `TEETHLOST` i `COREW` nijednom. **Za konačan model zadržana su sva 23 atributa.**
+Prednost manjeg skupa se gubi kod pet od šest modela. Po krugovima je izabrano 15, 20, 18, 12 i 17 atributa, pa ni njihov broj nije stabilan. Dvanaest atributa izabrano je u svih pet krugova, a `MAMMOUSE`, `TEETHLOST` i `COREW` nijednom. U kasnijem eksperimentu dodatno je ispitana varijanta sa 15 atributa, koja je uključena u završno poređenje.
+
+### 6.2.3. RFE sa 15 atributa i izbor modela za test
+
+Kao jedna od varijanti sa manje ulaza ispitan je RFE sa logističkom regresijom kao modelom za rangiranje atributa. Za konačni HGB izabrano je 15 atributa: `ARTHRITIS`, `STROKE`, `DIABETES`, `CANCER`, `COPD`, `CSMOKING`, `CHD`, `PAPTEST`, `DENTAL`, `KIDNEY`, `ACCESS2`, `CHECKUP`, `PHLTH`, `COLON_SCREEN` i `LPA`.
+
+Na istih pet validacionih podela podešeni HGB sa 15 atributa imao je prosečni ROC-AUC 96,58% i F1 89,55%, dok je verzija sa 23 atributa imala ROC-AUC 96,78% i F1 89,65%. Redukcija je smanjila broj ulaza, uz mali pad rezultata. Stacking sa HGB-om, slučajnom šumom, logističkom regresijom i KNN-om imao je prosečni ROC-AUC 96,39% i F1 89,14%. U dodatnom eksperimentu MLP sa 15 atributa ostvario je viši prosečni ROC-AUC od 97,33%; HGB i stacking izabrani su da bi se ispitalo da li kombinovanje više modela poboljšava rezultat u odnosu na samostalni HGB.
+
+Kod završnog stackinga selekcija pomoću RFE deo je Pipeline-a svakog osnovnog modela. Metamodel uči na out-of-fold predikcijama dobijenim iz pet podela po gradovima: u svakoj unutrašnjoj podeli izbor atributa i osnovni model prilagođavaju se samo delu za učenje.
 
 ### 6.3. Permutaciona važnost
 
@@ -242,54 +248,50 @@ KNN ni kod jednog modela nije povećao prosečne ocene u odnosu na medijanu. Naj
 
 ## 7. Evaluacija na 100 izdvojenih gradova
 
-### 7.1. Ranija evaluacija početnih konfiguracija
+Podešeni HGB sa 15 atributa i stacking ocenjeni su na istih 4.774 oblasti iz 100 izdvojenih gradova. HGB se obučava na 15 atributa izabranih na trening skupu. Stacking prima 23 atributa, a njegovi osnovni modeli u okviru Pipeline-a biraju po 15. Metamodel je logistička regresija.
 
-Random Forest i HistGradientBoosting ocenjeni su na istih 100 gradova pre proširenja poređenja. Oba su obučena na 400 trening gradova sa 23 atributa i imputacijom medijanom. Ovi rezultati odnose se na početne konfiguracije. Test skup je već pregledan u ovoj fazi i nije ponovo korišćen pri podešavanju modela ili ocenjivanju stackinga.
+| Metrika | HGB (15 atributa) | Stacking | Razlika, stacking − HGB |
+|---|---:|---:|---:|
+| ROC-AUC | 96,18% | 96,36% | +0,18 procentnih poena |
+| F1 za klasu 1 | 88,96% | 88,93% | −0,03 procentna poena |
+| Tačnost | 89,34% | 89,48% | +0,15 procentnih poena |
+| Preciznost za klasu 1 | 89,49% | 90,98% | +1,49 procentnih poena |
+| Odziv za klasu 1 | 88,44% | 86,98% | −1,47 procentnih poena |
 
-| Model | Tačno od 4.774 | Tačnost | ROC-AUC | F1 za klasu 1 |
+Razlike su izračunate pre zaokruživanja. Za razliku u ROC-AUC, uparenim ponovnim uzorkovanjem celih gradova kroz 2.000 uzoraka dobijen je 95% interval od **−0,29 do +0,71 procentnih poena**. Interval obuhvata nulu, pa nije pokazana statistički značajna prednost stackinga na ovom poređenju.
+
+### 7.1. Analiza grešaka
+
+| Model | Tačno klasa 0 | Lažno pozitivne | Lažno negativne | Tačno klasa 1 |
 |---|---:|---:|---:|---:|
-| Random Forest | 4.235 | 88,71% | 0,9560 | 0,8828 |
-| HistGradientBoosting | 4.236 | 88,73% | 0,9573 | 0,8824 |
+| HGB | 2.214 | 241 | 268 | 2.051 |
+| Stacking | 2.255 | 200 | 302 | 2.017 |
 
-#### Raspodela grešaka
+Stacking je ređe označavao oblasti kao iznadprosečne kada to nisu bile, ali je češće propuštao oblasti koje zaista jesu iznad praga. Ako je prioritet da se propusti što manje takvih oblasti, HGB ima prednost pri korišćenom pragu klasifikacije.
 
-| Model | Tačno prepoznata klasa 0 | Lažno pozitivne | Lažno negativne | Tačno prepoznata klasa 1 |
-|---|---:|---:|---:|---:|
-| Random Forest | 2.205 | 250 | 289 | 2.030 |
-| HistGradientBoosting | 2.217 | 238 | 300 | 2.019 |
+### 7.2. Interpretacija konačnih modela
 
-HistGradientBoosting je pogrešno označio 12 oblasti manje kao iznadprosečne, ali je propustio 11 oblasti više koje su zaista bile iznad praga. Otuda razlika od samo jedne tačno klasifikovane oblasti. Ako je prioritet da se propusti što manje oblasti iznad praga, Random Forest je pri korišćenom pravilu klasifikacije imao blagu prednost u odzivu.
+Permutaciona važnost izračunata je na test skupu za oba modela, sa po pet ponavljanja za svaki atribut. Kod HGB-a najveći prosečni pad ROC-AUC zabeležen je za `CSMOKING` (0,0610), `ARTHRITIS` (0,0523), `DIABETES` (0,0383) i `ACCESS2` (0,0336). Kod stackinga su najvažniji `CSMOKING` (0,0587), `ARTHRITIS` (0,0407), `ACCESS2` (0,0360) i `DIABETES` (0,0283).
 
-### 7.2. Završna evaluacija konačnog modela
-
-Podešeni HistGradientBoosting sa 23 atributa izabran je na osnovu validacije, obučen na svih 400 trening gradova i jednom ocenjen na test gradovima. Interval poverenja dobijen je ponovnim uzorkovanjem celih gradova (2.000 uzoraka), jer oblasti istog grada nisu nezavisne.
-
-| Metrika | Vrednost | 95% interval |
-|---|---:|---:|
-| ROC-AUC | 0,9642 | 0,9491–0,9791 |
-| F1 za klasu 1 | 0,8935 | 0,8615–0,9196 |
-| Tačnost | 89,67% | — |
-| Preciznost za klasu 1 | 0,8952 | — |
-| Odziv za klasu 1 | 0,8918 | — |
-
-Model je ispravno klasifikovao 4.281 od 4.774 oblasti: 2.213 iz klase 0 i 2.068 iz klase 1. Lažno pozitivnih je 242, a lažno negativnih 251. ROC-AUC je blizak validacionom proseku od 0,9678. U odnosu na početnu konfiguraciju istog modela, ROC-AUC je viši za oko 0,007, a ispravno je klasifikovano 45 oblasti više.
+Za HGB je dodatno primenjen SHAP na slučajnom uzorku od 200 test oblasti, uz prikaz ukupne raspodele doprinosa i objašnjenje jedne predikcije. SHAP doprinosi prikazani su na skali logaritma odnosa šansi. Ni SHAP ni permutaciona važnost ne dokazuju uzročnu vezu; povezanost atributa može uticati na procenu njihove pojedinačne važnosti.
 
 ## 8. Zaključak i ograničenja
 
-Konačan izbor je HistGradientBoosting sa podešenim hiperparametrima i svih 23 atributa. Imao je najviši validacioni ROC-AUC, a jednostavniji je od stackinga. Na izdvojenim gradovima zadržao je sličnu uspešnost. Logistička regresija je najbolji pojedinačni model i može poslužiti kada je važnije lakše tumačenje.
+Konačan izbor je **HistGradientBoosting sa 15 atributa**. Stacking na test skupu ima za 0,18 procentnih poena viši ROC-AUC, ali interval poverenja za razliku obuhvata nulu. Ta mala razlika u ovom poređenju ne pruža uverljiv razlog za dodatnu složenost stackinga. HGB je pri korišćenom pragu propustio i manje oblasti iznad nacionalnog praga.
 
-Manji skupovi atributa nisu doneli potvrđeno poboljšanje. Poređenje običnog i ugnježdenog RFECV pokazuje zašto izbor atributa treba da bude deo validacije, a ne korak pre nje.
+Iako 15 atributa smanjuje broj ulaza, validacioni rezultat HGB-a sa 23 atributa bio je nešto viši. Takođe, MLP je u dodatnoj validacionoj proveri ostvario viši ROC-AUC, pa poređenje HGB-a i stackinga ne dokazuje da je HGB najbolji od svih isprobanih modela.
 
-Rezultate treba tumačiti u okviru analiziranih podataka.
-
-- Jedinica analize je oblast. Iz rezultata se ne može zaključiti koliki je rizik pojedinačne osobe niti da određeni pokazatelj uzrokuje gojaznost.
-- Svi pokazatelji odnose se na istu godinu. Grupna podela proverava primenu na drugim gradovima, dok bi za prognozu budućih godina bili potrebni podaci iz više perioda.
-- Istih 100 test gradova korišćeno je ranije za ocenu početnih konfiguracija, pa skup nije bio potpuno netaknut pri završnoj evaluaciji. Razlike između modela su opisne, a statistička značajnost nije ispitivana.
-- Hiperparametri su izabrani na istim podelama na kojima su prikazane validacione ocene, pa one mogu biti blago optimistične.
+Jedinica analize je oblast, pa se zaključci ne odnose neposredno na pojedince. Svi pokazatelji odnose se na istu godinu i predstavljaju procene za male oblasti; za prognozu budućih godina potrebna je dodatna provera. Istih 100 test gradova ranije je korišćeno za ocenu početnih konfiguracija, pa test skup nije bio potpuno netaknut pri završnoj evaluaciji. Iste validacione podele korišćene su pri podešavanju i prikazu rezultata, što može dovesti do optimističnih validacionih ocena.
 
 ## 9. Reprodukcija analize
 
-Notebook učitava `500_cities_dataset.parquet` iz svog direktorijuma. Za pokretanje su potrebni Python, Jupyter, NumPy, pandas, pyarrow, matplotlib, seaborn i scikit-learn. Ćelije se izvršavaju redom.
+Notebook učitava `500_cities_dataset.parquet` iz svog direktorijuma. Izvorni skup dostupan je na Kaggle-u u CSV formatu; Parquet verzija zauzima manje prostora i pogodnija je za postavljanje na GitHub. Za pokretanje su potrebni Python, Jupyter, NumPy, pandas, SciPy, scikit-learn, Matplotlib, Seaborn, PyArrow i SHAP:
+
+```bash
+python -m pip install jupyter numpy pandas scipy scikit-learn matplotlib seaborn pyarrow shap
+```
+
+U direktorijumu `I` pokreće se `python -m notebook`, a zatim se ćelije izvršavaju redom. Za podelu i druge slučajne postupke koristi se `RANDOM_STATE = 42`. Pretrage hiperparametara i permutaciona važnost mogu trajati više sati. Potpuno izvršavanje svih ćelija u svežem okruženju nije završeno; uputstvo sa verzijama biblioteka nalazi se na početku notebooka.
 
 | Generisani fajl | Sadržaj |
 |---|---|
