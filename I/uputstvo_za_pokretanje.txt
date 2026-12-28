@@ -1,0 +1,93 @@
+UPUTSTVO ZA POKRETANJE
+Projekat: predviđanje iznadprosečne gojaznosti odraslih u gradskim oblastima SAD
+
+
+1. ŠTA JE POTREBNO
+
+- Python (verzije su navedene na kraju)
+- internet, za instalaciju biblioteka
+- folder "I" iz repozitorijuma, u kome moraju biti:
+    prvi_projekat.ipynb            notebook
+    500_cities_dataset.parquet     podaci
+
+Originalni podaci u CSV formatu dostupni su na:
+https://www.kaggle.com/datasets/jennifersantiago/500-cities-local-data-for-better-health-2018
+Notebook koristi Parquet verziju istog skupa jer zauzima manje prostora.
+
+
+2. PREUZIMANJE PROJEKTA
+
+Preuzeti repozitorijum sa GitHub-a (Code -> Download ZIP) i raspakovati ga,
+ili ga klonirati pomoću komande git clone.
+
+
+3. OTVARANJE TERMINALA U FOLDERU "I"
+
+Windows: otvoriti folder "I", u adresnu liniju upisati cmd i pritisnuti Enter.
+Linux i macOS: u terminalu preći u folder "I" komandom cd.
+
+
+4. VIRTUELNO OKRUŽENJE (nije obavezno, ali se preporučuje)
+
+Windows (cmd):
+    python -m venv okruzenje
+    okruzenje\Scripts\activate
+
+Linux i macOS:
+    python3 -m venv okruzenje
+    source okruzenje/bin/activate
+
+
+5. INSTALACIJA BIBLIOTEKA
+
+    python -m pip install jupyter numpy pandas scipy scikit-learn matplotlib seaborn pyarrow shap
+
+
+6. POKRETANJE
+
+    python -m notebook
+
+U pregledaču otvoriti prvi_projekat.ipynb i izabrati:
+    Kernel -> Restart & Run All
+
+Ćelije moraju da se izvrše redom, od prve do poslednje.
+Izvršavanje može trajati više sati, zbog pretrage hiperparametara i
+permutacione važnosti. Za to vreme računar ne treba da pređe u stanje spavanja.
+
+
+7. ŠTA NASTAJE PRI POKRETANJU
+
+U folderu "I" prave se sledeći fajlovi (postojeći se zamenjuju):
+    rezultat_dataset_v1.csv    preoblikovani podaci za sve geografske nivoe
+    rezultat_dataset_v2.csv    popisne oblasti sa poznatom gojaznošću
+    rezultat_dataset_v3.csv    iste oblasti sa ciljnom klasom OBESITY_HIGH
+    train_dataset.csv          trening skup (400 gradova, 22.436 oblasti)
+    test_dataset.csv           test skup (100 gradova, 4.774 oblasti)
+
+
+8. PODEŠAVANJA ZA PONAVLJANJE EKSPERIMENTA
+
+- RANDOM_STATE = 42
+- podela na trening i test skup: po gradovima, 80:20 (GroupShuffleSplit)
+- unakrsna validacija: 5 krugova, po gradovima (StratifiedGroupKFold)
+- glavna metrika: ROC-AUC
+
+Očekivani ROC-AUC na test skupu:
+    HGB (15 atributa)          96,18%
+    Stacking (15 atributa)     96,36%
+
+
+9. AKO SE POJAVI GREŠKA
+
+- ModuleNotFoundError: neka biblioteka nije instalirana. Ponoviti korak 5 u
+  istom okruženju iz kog se pokreće notebook.
+- FileNotFoundError: proveriti da li je 500_cities_dataset.parquet u folderu "I".
+- NameError: ćelije nisu pokrenute redom. Izabrati Kernel -> Restart & Run All.
+
+
+10. KORIŠĆENE VERZIJE
+
+Python 3.14.7, NumPy 2.5.2, pandas 3.0.5, SciPy 1.18.1, scikit-learn 1.9.1,
+Matplotlib 3.11.2, Seaborn 0.13.2, PyArrow 26.0.1, SHAP 0.54.1
+
+Sa drugim verzijama rezultati mogu malo da se razlikuju.
